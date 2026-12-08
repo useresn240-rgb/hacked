@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>SYSTEM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; font-family:"Courier New", monospace; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; }
+  #panel {
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(760px, 92vw); background:rgba(0,10,0,.82);
+    border:2px solid #0f0; box-shadow:0 0 30px #0f0; padding:18px 22px; color:#0f0;
+  }
+  #title { font-size:clamp(20px,4vw,34px); font-weight:bold; text-align:center; color:#f33;
+           text-shadow:0 0 10px #f00; animation:blink 1s steps(2) infinite; margin-bottom:12px; }
+  #log { height:220px; overflow:hidden; font-size:clamp(11px,1.6vw,15px); line-height:1.4; white-space:pre-wrap; }
+  #bar { margin-top:12px; height:20px; border:1px solid #0f0; }
+  #fill { height:100%; width:0; background:#0f0; box-shadow:0 0 10px #0f0; }
+  #pct { text-align:right; margin-top:4px; font-size:14px; }
+  #reveal { display:none; position:fixed; inset:0; background:#000; color:#0f0; text-align:center;
+            flex-direction:column; justify-content:center; align-items:center; cursor:default; z-index:10; }
+  #reveal h1 { font-size:clamp(28px,6vw,64px); margin:0 0 10px; text-shadow:0 0 15px #0f0; }
+  #reveal p { font-size:clamp(14px,2.5vw,24px); margin:4px 0; }
+  @keyframes blink { 50% { opacity:.25; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel">
+  <div id="title">⚠ ZUGRIFF ERFOLGREICH ⚠</div>
+  <div id="log"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="pct">0%</div>
+</div>
+
+<div id="reveal">
+  <h1>😄 PRANK!</h1>
+  <p>Keine Sorge, dein Rechner wurde nicht gehackt.</p>
+  <p>Das war nur eine Webseite mit grünem Zeug.</p>
+  <p style="margin-top:24px;opacity:.7;font-size:14px">(Mit F11 oder Esc Vollbild beenden, dann Tab schließen)</p>
+</div>
+
+<script>
+// ---------- Matrix-Regen ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const chars = "01アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>/\\{}[]#$%&";
+let cols, drops, fs = 16;
+function resize(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  cols = Math.floor(cv.width / fs);
+  drops = Array.from({length: cols}, () => Math.random() * -50);
+}
+addEventListener('resize', resize); resize();
+function rain(){
+  ctx.fillStyle = 'rgba(0,0,0,0.07)';
+  ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.font = fs + 'px monospace';
+  for (let i = 0; i < cols; i++){
+    const t = chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillStyle = Math.random() > .96 ? '#cfffcf' : '#0f0';
+    ctx.fillText(t, i*fs, drops[i]*fs);
+    if (drops[i]*fs > cv.height && Math.random() > .975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(rain, 40);
+
+// ---------- Fake-Hacking-Log ----------
+const lines = [
+  "Verbindung zu 192.168.0.1 hergestellt...",
+  "Firewall wird umgangen...",
+  "root-Zugriff erhalten",
+  "Lade Passwörter aus Browser...",
+  "Kopiere Ordner 'Eigene Dateien'...",
+  "Webcam wird aktiviert...",
+  "Durchsuche Chatverläufe...",
+  "Verschlüssele Festplatte C:\\ ...",
+  "Sende Daten an Server 185.220.xxx.xxx...",
+  "Lade Browserverlauf hoch...",
+  "Installiere Backdoor v3.7...",
+  "Deaktiviere Antivirus...",
+  "Greife auf Kontakte zu...",
+  "Schicke Fotos in die Cloud...",
+  "Starte Remote-Shell...",
+];
+const log = document.getElementById('log');
+const fill = document.getElementById('fill'), pct = document.getElementById('pct');
+function hex(n){ let s=''; for(let i=0;i<n;i++) s += Math.floor(Math.random()*16).toString(16); return s; }
+function addLine(){
+  const kind = Math.random();
+  let txt;
+  if (kind < .45) txt = "[" + new Date().toLocaleTimeString() + "] " + lines[Math.floor(Math.random()*lines.length)];
+  else if (kind < .8) txt = "0x" + hex(8) + "  " + hex(32);
+  else txt = "> sudo extract --all --target=" + hex(6);
+  log.textContent += txt + "\n";
+  const arr = log.textContent.split("\n");
+  if (arr.length > 15) log.textContent = arr.slice(-15).join("\n");
+}
+setInterval(addLine, 90);
+
+// ---------- Fortschritt ----------
+let p = 0;
+const prog = setInterval(() => {
+  p += Math.random() * 1.4;
+  if (p >= 100){ p = 100; clearInterval(prog); setTimeout(reveal, 800); }
+  fill.style.width = p + '%'; pct.textContent = Math.floor(p) + '%';
+}, 300);
+
+// ---------- Auflösung ----------
+// Nach ca. 3-4 Minuten kommt die Auflösung, oder sofort mit Taste R.
+function reveal(){ document.getElementById('reveal').style.display = 'flex'; document.body.style.cursor = 'default'; }
+addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') reveal(); });
+</script>
+</body>
+</html>
