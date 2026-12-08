@@ -2,116 +2,146 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>SYSTEM</title>
+<title>Terminal</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; font-family:"Courier New", monospace; }
-  canvas { position:fixed; inset:0; width:100%; height:100%; }
-  #panel {
-    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
-    width:min(760px, 92vw); background:rgba(0,10,0,.82);
-    border:2px solid #0f0; box-shadow:0 0 30px #0f0; padding:18px 22px; color:#0f0;
+  html, body { margin:0; height:100%; background:#050805; overflow:hidden; cursor:none; }
+  #t {
+    position:fixed; inset:0; box-sizing:border-box; padding:18px 22px;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    font-family: "Consolas","DejaVu Sans Mono","Courier New",monospace;
+    font-size:clamp(13px,1.45vw,19px); line-height:1.35; color:#33ff66;
+    white-space:pre-wrap; word-break:break-all; overflow:hidden;
   }
-  #title { font-size:clamp(20px,4vw,34px); font-weight:bold; text-align:center; color:#f33;
-           text-shadow:0 0 10px #f00; animation:blink 1s steps(2) infinite; margin-bottom:12px; }
-  #log { height:220px; overflow:hidden; font-size:clamp(11px,1.6vw,15px); line-height:1.4; white-space:pre-wrap; }
-  #bar { margin-top:12px; height:20px; border:1px solid #0f0; }
-  #fill { height:100%; width:0; background:#0f0; box-shadow:0 0 10px #0f0; }
-  #pct { text-align:right; margin-top:4px; font-size:14px; }
-  #reveal { display:none; position:fixed; inset:0; background:#000; color:#0f0; text-align:center;
-            flex-direction:column; justify-content:center; align-items:center; cursor:default; z-index:10; }
-  #reveal h1 { font-size:clamp(28px,6vw,64px); margin:0 0 10px; text-shadow:0 0 15px #0f0; }
-  #reveal p { font-size:clamp(14px,2.5vw,24px); margin:4px 0; }
-  @keyframes blink { 50% { opacity:.25; } }
+  #cur { display:inline-block; width:.6em; height:1.1em; background:#33ff66; vertical-align:text-bottom; animation:b 1s steps(2) infinite; }
+  @keyframes b { 50% { opacity:0; } }
+  #reveal { display:none; position:fixed; inset:0; background:#050805; color:#33ff66; z-index:10; cursor:default;
+            flex-direction:column; justify-content:center; align-items:center; text-align:center; font-family:system-ui,sans-serif; }
+  #reveal h1 { font-size:clamp(30px,6vw,64px); margin:0 0 12px; }
+  #reveal p { font-size:clamp(15px,2.2vw,24px); margin:4px 0; }
+  #reveal small { margin-top:26px; opacity:.7; font-size:15px; }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div id="panel">
-  <div id="title">⚠ ZUGRIFF ERFOLGREICH ⚠</div>
-  <div id="log"></div>
-  <div id="bar"><div id="fill"></div></div>
-  <div id="pct">0%</div>
-</div>
+<div id="t"><div><span id="out"></span><span id="cur"></span></div></div>
 
 <div id="reveal">
   <h1>😄 PRANK!</h1>
-  <p>Keine Sorge, dein Rechner wurde nicht gehackt.</p>
-  <p>Das war nur eine Webseite mit grünem Zeug.</p>
-  <p style="margin-top:24px;opacity:.7;font-size:14px">(Mit F11 oder Esc Vollbild beenden, dann Tab schließen)</p>
+  <p>Dein Rechner wurde nicht gehackt.</p>
+  <p>Das war nur eine Webseite mit Text.</p>
+  <small>Zum Beenden: Alt + F4</small>
 </div>
 
 <script>
-// ---------- Matrix-Regen ----------
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const chars = "01アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>/\\{}[]#$%&";
-let cols, drops, fs = 16;
-function resize(){
-  cv.width = innerWidth; cv.height = innerHeight;
-  cols = Math.floor(cv.width / fs);
-  drops = Array.from({length: cols}, () => Math.random() * -50);
+const out = document.getElementById('out');
+let buf = "";
+function render(extra){
+  if (buf.length > 6000) buf = buf.slice(-4500);
+  out.textContent = buf + (extra || "");
 }
-addEventListener('resize', resize); resize();
-function rain(){
-  ctx.fillStyle = 'rgba(0,0,0,0.07)';
-  ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.font = fs + 'px monospace';
-  for (let i = 0; i < cols; i++){
-    const t = chars[Math.floor(Math.random()*chars.length)];
-    ctx.fillStyle = Math.random() > .96 ? '#cfffcf' : '#0f0';
-    ctx.fillText(t, i*fs, drops[i]*fs);
-    if (drops[i]*fs > cv.height && Math.random() > .975) drops[i] = 0;
-    drops[i]++;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const hex = n => Array.from({length:n}, () => Math.floor(Math.random()*16).toString(16)).join('');
+const PROMPT = "root@kali:~# ";
+
+async function cmd(text){
+  let cur = PROMPT;
+  render(cur);
+  await sleep(rnd(300,700));
+  for (const ch of text){
+    cur += ch; render(cur);
+    await sleep(rnd(35,110));
+  }
+  buf += cur + "\n"; render();
+  await sleep(rnd(300,600));
+}
+async function line(text, d){
+  buf += text + "\n"; render();
+  await sleep(d !== undefined ? d : rnd(40,160));
+}
+async function bar(label, secs){
+  const steps = 40, total = secs*1000;
+  let p = 0;
+  while (p < 100){
+    p = Math.min(100, p + rnd(1,5));
+    const n = Math.floor(p/100*steps);
+    render(label + " [" + "#".repeat(n) + ".".repeat(steps-n) + "] " + Math.floor(p) + "%");
+    await sleep(total/ (100/3));
+  }
+  buf += label + " [" + "#".repeat(steps) + "] 100%\n"; render();
+  await sleep(300);
+}
+async function dump(n){
+  for (let i=0;i<n;i++){
+    await line("0x" + hex(8) + "  " + hex(8) + " " + hex(8) + " " + hex(8) + " " + hex(8) + "  " + hex(16), rnd(15,60));
   }
 }
-setInterval(rain, 40);
 
-// ---------- Fake-Hacking-Log ----------
-const lines = [
-  "Verbindung zu 192.168.0.1 hergestellt...",
-  "Firewall wird umgangen...",
-  "root-Zugriff erhalten",
-  "Lade Passwörter aus Browser...",
-  "Kopiere Ordner 'Eigene Dateien'...",
-  "Webcam wird aktiviert...",
-  "Durchsuche Chatverläufe...",
-  "Verschlüssele Festplatte C:\\ ...",
-  "Sende Daten an Server 185.220.xxx.xxx...",
-  "Lade Browserverlauf hoch...",
-  "Installiere Backdoor v3.7...",
-  "Deaktiviere Antivirus...",
-  "Greife auf Kontakte zu...",
-  "Schicke Fotos in die Cloud...",
-  "Starte Remote-Shell...",
-];
-const log = document.getElementById('log');
-const fill = document.getElementById('fill'), pct = document.getElementById('pct');
-function hex(n){ let s=''; for(let i=0;i<n;i++) s += Math.floor(Math.random()*16).toString(16); return s; }
-function addLine(){
-  const kind = Math.random();
-  let txt;
-  if (kind < .45) txt = "[" + new Date().toLocaleTimeString() + "] " + lines[Math.floor(Math.random()*lines.length)];
-  else if (kind < .8) txt = "0x" + hex(8) + "  " + hex(32);
-  else txt = "> sudo extract --all --target=" + hex(6);
-  log.textContent += txt + "\n";
-  const arr = log.textContent.split("\n");
-  if (arr.length > 15) log.textContent = arr.slice(-15).join("\n");
+async function main(){
+  await sleep(1200);
+  await cmd("nmap -sS -sV -O 203.0.113.42");
+  await line("Starting Nmap 7.94 ( https://nmap.org )");
+  await line("Nmap scan report for 203.0.113.42");
+  await line("Host is up (0.012s latency).");
+  await line("PORT     STATE SERVICE      VERSION");
+  await line("135/tcp  open  msrpc        Microsoft Windows RPC");
+  await line("139/tcp  open  netbios-ssn  Microsoft Windows netbios-ssn");
+  await line("445/tcp  open  microsoft-ds Windows 10 microsoft-ds");
+  await line("3389/tcp open  ms-wbt-server Microsoft Terminal Services");
+  await line("OS details: Microsoft Windows 10 / 11");
+  await sleep(900);
+
+  await cmd("msfconsole -q -x 'use exploit/windows/smb/ms17_010_eternalblue'");
+  await line("[*] Started reverse TCP handler on 0.0.0.0:4444");
+  await line("[*] 203.0.113.42:445 - Connecting to target for exploitation.");
+  await line("[+] 203.0.113.42:445 - Connection established for exploitation.");
+  await line("[*] 203.0.113.42:445 - Sending stage (200774 bytes)");
+  await line("[+] Meterpreter session 1 opened");
+  await sleep(700);
+
+  await cmd("sysinfo");
+  await line("Computer        : DESKTOP-" + hex(7).toUpperCase());
+  await line("OS              : Windows 10 (10.0 Build 19045)");
+  await line("Architecture    : x64");
+  await line("Meterpreter     : x64/windows");
+  await sleep(700);
+
+  await cmd("hashdump");
+  await line("Administrator:500:aad3b435b51404eeaad3b435b51404ee:" + hex(32) + ":::");
+  await line("Guest:501:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::");
+  await line("user:1001:aad3b435b51404eeaad3b435b51404ee:" + hex(32) + ":::");
+  await sleep(800);
+
+  await cmd("download -r C:\\Users\\user\\Documents /tmp/loot");
+  await bar("[*] Downloading", 5);
+  await cmd("run post/windows/gather/credentials/chrome");
+  await line("[*] Extracting saved logins...");
+  await dump(14);
+  await line("[+] Credentials saved to /tmp/loot/creds.txt");
+  await sleep(700);
+
+  await cmd("webcam_snap");
+  await line("[*] Starting...");
+  await line("[+] Got frame");
+  await sleep(500);
+  await cmd("encrypt --all --key " + hex(16));
+  await bar("[*] Encrypting C:\\", 7);
+  await dump(20);
+  await line("[+] 100% complete. Upload to 198.51.100.7 ...");
+  await bar("[*] Uploading", 5);
+  await sleep(1500);
+  await line("");
+  await line("[+] SYSTEM FULLY COMPROMISED");
+  await sleep(3500);
+  reveal();
 }
-setInterval(addLine, 90);
 
-// ---------- Fortschritt ----------
-let p = 0;
-const prog = setInterval(() => {
-  p += Math.random() * 1.4;
-  if (p >= 100){ p = 100; clearInterval(prog); setTimeout(reveal, 800); }
-  fill.style.width = p + '%'; pct.textContent = Math.floor(p) + '%';
-}, 300);
-
-// ---------- Auflösung ----------
-// Nach ca. 3-4 Minuten kommt die Auflösung, oder sofort mit Taste R.
-function reveal(){ document.getElementById('reveal').style.display = 'flex'; document.body.style.cursor = 'default'; }
+function reveal(){
+  document.getElementById('reveal').style.display = 'flex';
+  document.body.style.cursor = 'default';
+}
 addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') reveal(); });
+main();
 </script>
 </body>
 </html>
